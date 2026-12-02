@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Chiffrement symétrique, asymétrique et hachage, calculés dans le navigateur.">
+  <title>Cryptographie — atelier local</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#sheet">Aller au formulaire</a>
+  <div class="page">
+    <header>
+      <div class="header-top">
+        <p>Atelier local</p>
+        <p>Rien n’est envoyé</p>
+      </div>
+      <h1>Cryptographie</h1>
+      <p class="lede">Choisissez une méthode, posez la clé, écrivez le message. Vous obtenez le texte chiffré. Dans l’autre sens, le texte chiffré et la même clé rendent le message.</p>
+    </header>
+
+    <nav class="methods" aria-label="Méthode">
+      <button class="method" type="button" data-method="symmetric" aria-pressed="true">
+        <span class="method-kicker">01</span>
+        <span class="method-name">Symétrique</span>
+        <span class="method-desc">Une clé des deux côtés.</span>
+      </button>
+      <button class="method" type="button" data-method="asymmetric" aria-pressed="false">
+        <span class="method-kicker">02</span>
+        <span class="method-name">Asymétrique</span>
+        <span class="method-desc">La clé publique chiffre. La clé privée lit.</span>
+      </button>
+      <button class="method" type="button" data-method="hash" aria-pressed="false">
+        <span class="method-kicker">03</span>
+        <span class="method-name">Hachage</span>
+        <span class="method-desc">Une empreinte, sans chemin retour.</span>
+      </button>
+    </nav>
+
+    <section class="workspace" aria-label="Atelier">
+      <div class="work-head">
+        <div class="ops" id="ops" role="group" aria-label="Sens">
+          <button type="button" id="op-encrypt" aria-pressed="true">Chiffrer</button>
+          <button type="button" id="op-decrypt" aria-pressed="false">Déchiffrer</button>
+        </div>
+        <p class="work-note" id="work-note"></p>
+      </div>
+
+      <div class="work-grid">
+        <form class="sheet" id="sheet" autocomplete="off">
+          <div id="group-sym">
+            <fieldset class="choices" id="sym-mode">
+              <legend>Secret</legend>
+              <label class="choice">
+                <input type="radio" name="key-mode" value="password" checked>
+                <span>
+                  <strong>Phrase secrète</strong>
+                  <small>Vous la retenez. Elle ne se retrouve pas si vous l’oubliez.</small>
+                </span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="key-mode" value="raw">
+                <span>
+                  <strong>Clé AES-256</strong>
+                  <small>Une clé générée ici, à transmettre par un autre canal.</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="field">
+              <div class="label-row">
+                <label id="sym-secret-label" for="sym-secret">Phrase secrète</label>
+                <button type="button" id="sym-generate" hidden>Générer une clé</button>
+              </div>
+              <input id="sym-secret" name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Une longue phrase que vous retenez">
+              <label class="check" id="sym-reveal-label" for="sym-reveal">
+                <input id="sym-reveal" type="checkbox">
+                Afficher le secret
+              </label>
+              <p class="hint" id="sym-hint"></p>
+            </div>
+
+            <div class="field" id="sym-message-wrap">
+              <div class="label-row">
+                <label for="sym-message">Message</label>
+              </div>
+              <textarea id="sym-message" spellcheck="true" placeholder="Le texte à chiffrer"></textarea>
+            </div>
+
+            <div class="field" id="sym-cipher-wrap" hidden>
+              <div class="label-row">
+                <label for="sym-cipher">Message chiffré</label>
+              </div>
+              <textarea id="sym-cipher" class="mono" spellcheck="false" placeholder="Collez le bloc JSON"></textarea>
+            </div>
+          </div>
+
+          <div id="group-asym" hidden>
+            <div class="field">
+              <div class="label-row">
+                <label for="rsa-size">Paire de clés</label>
+              </div>
+              <div class="inline">
+                <select id="rsa-size" aria-label="Taille de la clé RSA">
+                  <option value="2048" selected>2048 bits</option>
+                  <option value="3072">3072 bits</option>
+                  <option value="4096">4096 bits</option>
+                </select>
+                <button type="button" id="rsa-generate">Générer une paire</button>
+              </div>
+              <p class="hint">Les clés restent dans la page. Copiez-les : rien n’est enregistré.</p>
+            </div>
+
+            <div class="field" id="public-wrap">
+              <div class="label-row">
+                <label for="public-key">Clé publique <span class="role">chiffre</span></label>
+              </div>
+              <textarea id="public-key" class="mono pem" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+              <p class="hint">À donner aux personnes qui doivent vous écrire.</p>
+            </div>
+
+            <div class="field" id="private-wrap">
+              <div class="label-row">
+                <label for="private-key">Clé privée <span class="role">déchiffre</span></label>
+              </div>
+              <textarea id="private-key" class="mono pem" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+              <p class="hint">Qui possède cette clé lit les messages. Gardez-la pour vous.</p>
+            </div>
+
+            <div class="field" id="asym-message-wrap">
+              <div class="label-row">
+                <label for="asym-message">Message</label>
+              </div>
+              <textarea id="asym-message" placeholder="Le texte à chiffrer"></textarea>
+            </div>
+
+            <div class="field" id="asym-cipher-wrap" hidden>
+              <div class="label-row">
+                <label for="asym-cipher">Message chiffré</label>
+              </div>
+              <textarea id="asym-cipher" class="mono" spellcheck="false" placeholder="Collez le bloc JSON"></textarea>
+            </div>
+          </div>
+
+          <div id="group-hash" hidden>
+            <div class="field">
+              <div class="label-row">
+                <span id="hash-alg-label">Algorithme</span>
+              </div>
+              <div class="ops hash-ops" role="group" aria-labelledby="hash-alg-label">
+                <button type="button" data-hash="SHA-256" aria-pressed="true">SHA-256</button>
+                <button type="button" data-hash="SHA-384" aria-pressed="false">SHA-384</button>
+                <button type="button" data-hash="SHA-512" aria-pressed="false">SHA-512</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label for="hash-message">Message</label>
+              </div>
+              <textarea id="hash-message" placeholder="Le texte à empreinter"></textarea>
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label for="hash-expected">Empreinte attendue <span class="role">facultatif</span></label>
+              </div>
+              <textarea id="hash-expected" class="mono" spellcheck="false" placeholder="Collez une empreinte pour la comparer"></textarea>
+            </div>
+          </div>
+
+          <p class="alert" id="alert" role="alert" hidden></p>
+          <div class="actions">
+            <button class="primary" id="run" type="submit">Chiffrer le message</button>
+          </div>
+        </form>
+
+        <aside class="plate" id="plate" data-state="idle">
+          <p class="plate-kicker" id="plate-kicker">Résultat</p>
+          <p class="plate-meta" id="plate-meta">En attente</p>
+          <label class="sr-only" for="output">Résultat</label>
+          <textarea id="output" readonly spellcheck="false" placeholder="Le message chiffré s’affichera ici."></textarea>
+          <div class="plate-actions">
+            <button type="button" id="copy" disabled>Copier</button>
+            <button type="button" id="copy-alt" hidden>Copier le base64</button>
+            <button type="button" id="download" disabled>Télécharger</button>
+            <button type="button" id="to-decrypt" hidden>Déchiffrer ce résultat</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <details class="notes">
+      <summary>Comment le calcul est fait</summary>
+      <h2>Symétrique</h2>
+      <p>AES-256-GCM. Chaque message reçoit un nombre aléatoire neuf, et un sceau détecte toute modification. Avec une phrase secrète, la clé est dérivée par PBKDF2-SHA-256, un sel aléatoire, et <span id="iter-count">210 000</span> tours.</p>
+      <h2>Asymétrique</h2>
+      <p>RSA-OAEP avec SHA-256. La clé publique ne porte que la clé AES de 32 octets. Le message, quelle que soit sa longueur, est chiffré en AES-256-GCM. La clé privée retrouve la clé AES, puis le message.</p>
+      <h2>Hachage</h2>
+      <p>SHA-256, SHA-384 ou SHA-512. L’empreinte est courte et à sens unique : elle sert à vérifier qu’un message n’a pas changé. Elle ne redonne pas le texte.</p>
+    </details>
+
+    <footer>
+      <p>AES-256-GCM · RSA-OAEP · SHA-2 · Web Crypto. Le calcul reste dans cet onglet.</p>
+    </footer>
+  </div>
+  <p id="status" class="sr-only" aria-live="polite"></p>
+  <noscript>Activez JavaScript. Le chiffrement se fait dans la page, avec Web Crypto.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
